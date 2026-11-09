@@ -292,6 +292,25 @@ DEFAULT_STATE_EDITS = {
     "apps/api/plane/tests/contract/api/test_projects.py": [('        assert State.objects.filter(project=project).count() == 5\n', '        assert State.objects.filter(project=project).count() == 8\n')],
 }
 
+# Top-bar theme switch and link-preview details.
+TOP_BAR_EDITS = {
+    "apps/web/core/components/navigation/top-navigation-root.tsx": [
+        ('import { TopNavPowerK } from "@/components/navigation";\n',
+         'import { TopNavPowerK } from "@/components/navigation";\n'
+         'import { TopNavThemeToggle } from "@/components/navigation/theme-toggle";\n'),
+        ("        <HelpMenuRoot />\n", "        <TopNavThemeToggle />\n        <HelpMenuRoot />\n"),
+    ],
+    "apps/web/app/root.tsx": [
+        ('  { property: "og:url", content: "https://app.plane.so/" },\n', f'  {{ property: "og:url", content: "{ORBIT_URL}/" }},\n'),
+        ('  { name: "twitter:site", content: "@planepowers" },\n', ""),
+    ],
+    "apps/web/app/layout.tsx": [
+        ('  { property: "og:url", content: "https://app.plane.so/" },\n', f'  {{ property: "og:url", content: "{ORBIT_URL}/" }},\n'),
+        ('"https://app.plane.so/og-image.png"', f'"{ORBIT_URL}/og-image.png"'),
+        ('  { name: "twitter:site", content: "@planepowers" },\n', ""),
+    ],
+}
+
 SOURCE_EXPORT = f'\nexport const ORBIT_SOURCE_URL = "{SOURCE_URL}";\n'
 
 
@@ -366,7 +385,7 @@ def main():
     i18n = rebrand_i18n()
     copied = copy_tree(HERE / "assets") + copy_tree(HERE / "overrides")
 
-    for rel, edits in [*EXACT_EDITS.items(), *AUTO_MEMBER_EDITS.items(), *BOARD_STATE_EDITS.items(), *DEFAULT_STATE_EDITS.items()]:
+    for rel, edits in [*EXACT_EDITS.items(), *AUTO_MEMBER_EDITS.items(), *BOARD_STATE_EDITS.items(), *DEFAULT_STATE_EDITS.items(), *TOP_BAR_EDITS.items()]:
         path = ROOT / rel
         text = path.read_text(encoding="utf-8", newline="").replace("\r\n", "\n")
         for old, new in edits:
