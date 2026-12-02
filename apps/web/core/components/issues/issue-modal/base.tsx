@@ -65,6 +65,7 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [description, setDescription] = useState<string | undefined>(undefined);
   const [uploadedAssetIds, setUploadedAssetIds] = useState<string[]>([]);
+  const [pendingAttachments, setPendingAttachments] = useState<File[]>([]);
   const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false);
   // store hooks
   const { t } = useTranslation();
@@ -74,7 +75,10 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
   const { issues } = useIssues(storeType);
   const { issues: projectIssues } = useIssues(EIssuesStoreType.PROJECT);
   const { issues: draftIssues } = useIssues(EIssuesStoreType.WORKSPACE_DRAFT);
-  const { fetchIssue } = useIssueDetail();
+  const {
+    fetchIssue,
+    attachment: { createAttachment },
+  } = useIssueDetail();
   const { allowedProjectIds, handleCreateUpdatePropertyValues, handleCreateSubWorkItem } = useIssueModal();
   const { getProjectByIdentifier } = useProject();
   // current store details
@@ -153,6 +157,7 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
 
     setActiveProjectId(null);
     setChangesMade(null);
+    setPendingAttachments([]);
     onClose();
     handleDuplicateIssueModal(false);
   };
@@ -196,6 +201,23 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
       }
 
       if (!response) throw new Error();
+
+      // upload files picked while creating the work item
+      if (!is_draft_issue && pendingAttachments.length > 0 && response.project_id) {
+        const files = pendingAttachments;
+        setPendingAttachments([]);
+        const results = await Promise.allSettled(
+          files.map((file) => createAttachment(workspaceSlug.toString(), response!.project_id!, response!.id, file))
+        );
+        const failed = results.filter((result) => result.status === "rejected").length;
+        if (failed > 0) {
+          setToast({
+            type: TOAST_TYPE.ERROR,
+            title: t("error"),
+            message: `${failed} attachment${failed > 1 ? "s" : ""} could not be uploaded. Add them from the work item.`,
+          });
+        }
+      }
 
       // check if we should add issue to cycle/module
       if (!is_draft_issue) {
@@ -398,6 +420,8 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
       module_ids: data?.module_ids ? data?.module_ids : moduleId ? [moduleId.toString()] : null,
     },
     onAssetUpload: handleUpdateUploadedAssetIds,
+    pendingAttachments,
+    onPendingAttachmentsChange: setPendingAttachments,
     onClose: handleClose,
     onSubmit: (payload) => handleFormSubmit(payload, isDraft),
     projectId: activeProjectId,

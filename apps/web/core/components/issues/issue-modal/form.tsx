@@ -32,6 +32,7 @@ import {
 import {
   IssueDefaultProperties,
   IssueDescriptionEditor,
+  IssueModalAttachments,
   IssueParentTag,
   IssueProjectSelect,
   IssueTitleInput,
@@ -51,6 +52,8 @@ export interface IssueFormProps {
   issueTitleRef: React.MutableRefObject<HTMLInputElement | null>;
   isCreateMoreToggleEnabled: boolean;
   onAssetUpload: (assetId: string) => void;
+  pendingAttachments?: File[];
+  onPendingAttachmentsChange?: (files: File[]) => void;
   onCreateMoreToggleChange: (value: boolean) => void;
   onChange?: (formData: Partial<TIssue> | null) => void;
   onClose: () => void;
@@ -77,6 +80,8 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
     data,
     issueTitleRef,
     onAssetUpload,
+    pendingAttachments = [],
+    onPendingAttachmentsChange,
     onChange,
     onClose,
     onSubmit,
@@ -418,6 +423,15 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
                   onClose={onClose}
                 />
               </div>
+              {!data?.id && !isDraft && onPendingAttachmentsChange && (
+                <div className="px-5">
+                  <IssueModalAttachments
+                    files={pendingAttachments}
+                    onChange={onPendingAttachmentsChange}
+                    disabled={isDisabled}
+                  />
+                </div>
+              )}
             </div>
             <div
               className={cn(

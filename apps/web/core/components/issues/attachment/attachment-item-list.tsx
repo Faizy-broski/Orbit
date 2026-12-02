@@ -68,37 +68,31 @@ export const IssueAttachmentItemList = observer(function IssueAttachmentItemList
 
   const onDrop = useCallback(
     (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
-      const totalAttachedFiles = acceptedFiles.length + rejectedFiles.length;
+      if (rejectedFiles.length > 0) {
+        setToast({
+          type: TOAST_TYPE.ERROR,
+          title: t("toast.error"),
+          message: t("attachment.file_size_limit", { size: maxFileSize / 1024 / 1024 }),
+        });
+      }
+      if (acceptedFiles.length === 0 || !workspaceSlug) return;
 
-      if (rejectedFiles.length === 0) {
-        const currentFile: File = acceptedFiles[0];
-        if (!currentFile || !workspaceSlug) return;
-
-        setIsUploading(true);
-        createAttachment(currentFile)
-          .catch(() => {
+      setIsUploading(true);
+      Promise.allSettled(acceptedFiles.map((file) => createAttachment(file)))
+        .then((results) => {
+          if (results.some((result) => result.status === "rejected")) {
             setToast({
               type: TOAST_TYPE.ERROR,
               title: t("toast.error"),
               message: t("attachment.error"),
             });
-          })
-          .finally(() => {
-            handleFetchPropertyActivities();
-            setIsUploading(false);
-          });
-        return;
-      }
-
-      setToast({
-        type: TOAST_TYPE.ERROR,
-        title: t("toast.error"),
-        message:
-          totalAttachedFiles > 1
-            ? t("attachment.only_one_file_allowed")
-            : t("attachment.file_size_limit", { size: maxFileSize / 1024 / 1024 }),
-      });
-      return;
+          }
+          return;
+        })
+        .finally(() => {
+          handleFetchPropertyActivities();
+          setIsUploading(false);
+        });
     },
     [createAttachment, maxFileSize, workspaceSlug, handleFetchPropertyActivities]
   );
@@ -106,7 +100,7 @@ export const IssueAttachmentItemList = observer(function IssueAttachmentItemList
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     maxSize: maxFileSize,
-    multiple: false,
+    multiple: true,
     disabled: isUploading || disabled,
   });
 
@@ -131,6 +125,12 @@ export const IssueAttachmentItemList = observer(function IssueAttachmentItemList
             className={`relative flex flex-col ${isDragActive && issueAttachments.length < 3 ? "min-h-[200px]" : ""} ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
           >
             <input {...getInputProps()} />
+            {issueAttachments.length === 0 && !disabled && !(uploadStatus && uploadStatus.length > 0) && (
+              <div className="flex h-[52px] items-center justify-center gap-2 rounded-md border border-dashed border-subtle text-13 text-tertiary">
+                <UploadCloud className="size-4" />
+                <span>{t("attachment.drag_and_drop")}</span>
+              </div>
+            )}
             {isDragActive && (
               <div className="absolute top-0 left-0 z-30 flex h-full w-full items-center justify-center bg-surface-2/75">
                 <div className="flex items-center justify-center rounded-md bg-surface-1 p-1">
